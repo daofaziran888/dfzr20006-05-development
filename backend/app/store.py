@@ -9,6 +9,15 @@ from typing import Any
 from app.seed import SEED_ROWS
 
 
+# 跨模块支撑表：事故成因分派/排查链的数据落在这里，但不属于 18 个可登记业务模块，
+# 因此不出现在模块总览和健康检查的模块计数里。
+SUPPORT_MODULES = frozenset({
+    "accident_dispatch_batch",
+    "accident_dispatch_item",
+    "accident_investigation",
+})
+
+
 class Store:
     def __init__(self) -> None:
         self._tables: dict[str, list[dict[str, Any]]] = {
@@ -16,7 +25,7 @@ class Store:
         }
 
     def module_names(self) -> list[str]:
-        return sorted(self._tables)
+        return sorted(name for name in self._tables if name not in SUPPORT_MODULES)
 
     def rows(self, module: str) -> list[dict[str, Any]]:
         return self._tables.setdefault(module, [])

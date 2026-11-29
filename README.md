@@ -64,6 +64,7 @@ npm run dev
 | 设备检测 | `equip_inspect` | 检测记录 | 设备名称、检测标准、检测结果 |
 | 班前会管理 | `foreman_shift` | 班前记录 | 当班班次、出勤人数、作业面 |
 | 事故上报 | `accident_log` | 事故记录 | 事故类型、发生时间、伤亡人数 |
+| 事故成因分派单 | `accident_dispatch` | 分派单/排查事项 | 排查原因、整改班组、受理结果 |
 | 安全培训 | `training_safe` | 培训记录 | 培训主题、培训讲师、参训人次 |
 | 环境影响 | `env_impact` | 环评记录 | 影响因子、监测频率、达标状况 |
 | 闭坑审查 | `closure_audit` | 闭坑方案 | 闭坑范围、回填方案、复垦面积 |
@@ -76,3 +77,27 @@ npm run dev
   `frontend/src/domain/<模块>.ts`，负责各模块的业务逻辑。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 事故成因分派单
+
+事故上报页支持多选「已确认」事故后批量下达排查（未确认事故不会进入批次）。
+分派链路由 `backend/app/services/accident_dispatch.py` 承载，接口挂在
+`/api/accident-dispatch` 与 `/api/accident_causes` 两个前缀下：
+
+| 接口 | 说明 |
+| --- | --- |
+| `POST /batches` | 批量下达；同一 `批次键` 的重复请求视为同批重试 |
+| `POST /batches/{id}/retry` | 只补办未下发的事故原因 |
+| `GET /batches/{id}/results` | 逐条查看受理结果（已交接/待受理/未接到） |
+| `GET /batches/{id}/eligibility` | 逐起核对验收资格与未接到的排查 |
+| `POST /batches/{id}/request-verification` | 按真实下达范围提请验收 |
+| `POST /items/{id}/actions` | 事项级接单、当班交接、执行排查 |
+| `POST /items/{id}/accidents/{aid}/actions` | 逐起办理，保留其余事故的待受理窗口 |
+| `POST /accidents/{id}/correct-cause` | 原因更正：未受理原地更新，已整改保留前后责任 |
+| `GET /accidents/{id}/scope` | 回查单起事故的负责范围与原因历史 |
+| `GET /investigations` | 事故排查清单，区分当前待查项与已执行排查 |
+
+同一整改班组、同一排查原因的多个事故合并为一个排查事项，但每起事故保留自己的
+整改责任人。初步原因待与原上报人核对的记录留在分派单内但暂不下发；已有排查结果
+不会被用来替尚未受理的事故销账。分派单下达时自动生成隐患整改单，执行完成后
+隐患单进入待确认，提请验收时只纳入真实下达且已执行的排查范围。

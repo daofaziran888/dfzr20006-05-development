@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import ROUTERS
+from app.routers import DISPATCH_ROUTERS, ROUTERS
 from app.routers.cross_module import router as cross_router
 from app.store import store
 
@@ -37,6 +37,10 @@ def overview() -> dict[str, object]:
 
 # 跨模块业务流程路由（必须放在模块路由之前，因其有固定 /api/cross/ 前缀）
 app.include_router(cross_router)
+
+# 事故成因分派单同样使用固定前缀，必须在 /api/{module} 动态路由之前注册。
+for dispatch_router in DISPATCH_ROUTERS:
+    app.include_router(dispatch_router)
 
 # 资源路由含 /api/{module}，必须放在 health / overview 之后注册，
 # 否则固定路径会被动态路径抢先匹配。
